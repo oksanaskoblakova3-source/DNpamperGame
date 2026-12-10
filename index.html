@@ -3,31 +3,162 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Зацепер: Пейзаж</title>
+<title>Зацепер: Улучшенный Пейзаж</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; user-select: none; }
-  body { background: #05070a; color: #fff; display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
-  #app { width: 100vw; max-width: 1000px; height: 100vh; max-height: 700px; background: #0f172a; position: relative; overflow: hidden; box-shadow: 0 0 50px rgba(0,0,0,1); }
+  body { background: radial-gradient(circle at center, #0f172a 0%, #020408 100%); color: #fff; display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+  #app { width: 100vw; max-width: 1000px; height: 100vh; max-height: 700px; background: #0f172a; position: relative; overflow: hidden; box-shadow: 0 25px 70px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.08); border-radius: 8px; }
+  
   .screen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; position: absolute; inset: 0; }
   .screen.active { display: flex; }
 
-  #screen-menu { background: linear-gradient(180deg, #0f172a, #1e3a5f); z-index: 5; }
-  .menu-btn { padding: 18px 50px; border-radius: 12px; font-size: 20px; font-weight: bold; cursor: pointer; border: none; min-width: 300px; margin-bottom: 15px; }
-  .btn-play { background: #22c55e; color: white; box-shadow: 0 6px 0 #15803d; }
+  #screen-menu { background: radial-gradient(circle at 50% 35%, #254b7a 0%, #0f172a 75%, #070b14 100%); z-index: 5; }
+  .menu-btn { padding: 18px 50px; border-radius: 14px; font-size: 20px; font-weight: bold; cursor: pointer; border: none; min-width: 300px; margin-bottom: 15px; transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease; }
+  .btn-play { 
+    background: linear-gradient(180deg, #4ade80 0%, #22c55e 45%, #16a34a 100%); 
+    color: white; 
+    text-shadow: 0 2px 4px rgba(0,0,0,0.35);
+    box-shadow: 0 6px 0 #14532d, 0 14px 28px rgba(34, 197, 94, 0.45), inset 0 2px 1px rgba(255,255,255,0.55); 
+  }
+  .btn-play:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn-play:active { transform: translateY(4px); box-shadow: 0 2px 0 #14532d, 0 6px 14px rgba(34, 197, 94, 0.35), inset 0 2px 1px rgba(255,255,255,0.4); }
 
   #screen-game { background: #0f172a; padding: 0; }
   
-  /* Красивый фон */
-  #sky { position: absolute; inset: 0; background: linear-gradient(180deg, #1e3a5f 0%, #38bdf8 60%, #bae6fd 100%); }
-  #mountains { position: absolute; bottom: 150px; width: 100%; height: 300px; }
-  #track { position: absolute; bottom: 100px; left: 0; width: 100%; height: 20px; background: #334155; border-top: 4px solid #475569; }
+  /* Красивый фон с атмосферным светом и солнцем */
+  #sky { 
+    position: absolute; 
+    inset: 0; 
+    background: 
+      radial-gradient(circle at 82% 20%, rgba(255, 251, 235, 0.95) 0%, rgba(253, 224, 71, 0.45) 7%, rgba(56, 189, 248, 0.15) 22%, transparent 45%),
+      linear-gradient(180deg, #0c2442 0%, #1d4ed8 28%, #38bdf8 62%, #bae6fd 86%, #e0f2fe 100%); 
+  }
+  /* Лёгкая атмосферная дымка у горизонта */
+  #sky::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 95px;
+    height: 110px;
+    background: linear-gradient(180deg, rgba(224, 242, 254, 0) 0%, rgba(224, 242, 254, 0.42) 100%);
+    pointer-events: none;
+  }
+  
+  /* Облака (медленный фон с мягкой тенью) */
+  #clouds-layer { position: absolute; top: 8%; width: 100%; height: 210px; overflow: hidden; opacity: 0.85; filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.14)); }
+  .clouds { position: absolute; width: 200%; height: 100%; display: flex; animation: scrollClouds 30s linear infinite; }
+  @keyframes scrollClouds { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* Горы (средний фон с глубиной) */
+  #mountains-layer { position: absolute; bottom: 100px; width: 100%; height: 300px; overflow: hidden; filter: drop-shadow(0 -4px 14px rgba(15, 23, 42, 0.25)); }
+  .mountains { position: absolute; bottom: 0; width: 200%; height: 100%; display: flex; animation: scrollBg 15s linear infinite; }
+  @keyframes scrollBg { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* Насыпь и рельсы с металлическим бликом */
+  #track { 
+    position: absolute; 
+    bottom: 100px; 
+    left: 0; 
+    width: 100%; 
+    height: 22px; 
+    background: 
+      repeating-linear-gradient(90deg, #1e293b 0px, #1e293b 14px, #0f172a 14px, #0f172a 32px),
+      linear-gradient(180deg, #475569 0%, #1e293b 100%);
+    border-top: 4px solid #cbd5e1;
+    box-shadow: 
+      inset 0 2px 2px rgba(255, 255, 255, 0.65),
+      inset 0 -4px 6px rgba(0, 0, 0, 0.7),
+      0 6px 14px rgba(0, 0, 0, 0.65);
+  }
+  /* Гравийная подушка под рельсами */
+  #track::after {
+    content: '';
+    position: absolute;
+    top: 18px; left: 0; width: 100%; height: 100px;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 40%, #020617 100%);
+    box-shadow: inset 0 6px 12px rgba(0,0,0,0.6);
+  }
+
+  /* Контактные провода с лёгким бликом */
+  .wire { 
+    position: absolute; top: 25%; left: 0; width: 100%; height: 2px; 
+    background: linear-gradient(90deg, #0f172a, #334155, #0f172a); 
+    box-shadow: 0 1px 2px rgba(255,255,255,0.2), 0 3px 6px rgba(0,0,0,0.25);
+    z-index: 2; 
+  }
+  .wire2 { 
+    position: absolute; top: 26%; left: 0; width: 100%; height: 1px; 
+    background: rgba(15, 23, 42, 0.75); 
+    z-index: 2; 
+  }
   
   /* Поезд */
-  #train { position: absolute; bottom: 120px; left: -300px; width: 350px; height: 150px; transition: transform 0.05s linear; }
-  
-  /* Пантограф */
-  #pantograph { position: absolute; bottom: 260px; left: 50%; width: 6px; height: 110px; background: #71717a; transform-origin: bottom center; transition: transform 0.1s; }
-  #pantograph::before { content: ''; position: absolute; top: -5px; left: -15px; width: 36px; height: 8px; background: #f59e0b; border-radius: 4px; }
+  #train-container { 
+    position: absolute; 
+    bottom: 100px; 
+    left: -400px; 
+    width: 350px; 
+    height: 250px; 
+    transition: transform 0.05s linear;
+    z-index: 3;
+    transform-origin: bottom center;
+    filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.45));
+  }
+
+  /* Пантограф с металлическим объёмом */
+  #pantograph { 
+    position: absolute; 
+    bottom: 150px; 
+    left: 50%; 
+    width: 6px; 
+    height: 100px; 
+    background: linear-gradient(90deg, #52525b 0%, #d4d4d8 45%, #3f3f46 100%); 
+    box-shadow: 2px 0 5px rgba(0,0,0,0.4);
+    border-radius: 3px;
+    transform-origin: bottom center; 
+    transition: transform 0.1s;
+  }
+  #pantograph::before { 
+    content: ''; 
+    position: absolute; 
+    top: -5px; 
+    left: -15px; 
+    width: 36px; 
+    height: 8px; 
+    background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #b45309 100%); 
+    border-radius: 4px; 
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.6), inset 0 1px 1px rgba(255,255,255,0.8);
+  }
+
+  /* Искры от пантографа (яркая электрическая дуга) */
+  #sparks { position: absolute; bottom: 250px; left: 50%; width: 20px; height: 20px; z-index: 4; pointer-events: none; }
+  .spark { 
+    position: absolute; 
+    width: 5px; 
+    height: 5px; 
+    background: #ffffff; 
+    border-radius: 50%; 
+    box-shadow: 0 0 6px #fff, 0 0 14px #38bdf8, 0 0 24px #0284c7; 
+    animation: sparkAnim 0.5s infinite; 
+  }
+  @keyframes sparkAnim { 
+    0% { transform: translateY(0) scale(1.2); opacity: 1; } 
+    100% { transform: translateY(30px) scale(0); opacity: 0; } 
+  }
+
+  /* Глубокая контактная тень под поездом */
+  #train-shadow { 
+    position: absolute; 
+    bottom: -8px; 
+    left: 6%; 
+    width: 88%; 
+    height: 18px; 
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 80%); 
+    border-radius: 50%; 
+    filter: blur(4px); 
+  }
+
+  /* Сам поезд */
+  #train-svg { position: absolute; bottom: 0; left: 0; width: 100%; height: 150px; overflow: visible; }
 </style>
 </head>
 <body>
@@ -40,65 +171,65 @@
   <div id="screen-game" class="screen">
     <div id="sky"></div>
     
-    <!-- Горы и лес на фоне -->
-    <svg id="mountains" viewBox="0 0 1280 300" preserveAspectRatio="none">
-      <polygon points="0,300 200,100 400,300" fill="#475569"/>
-      <polygon points="200,100 250,180 150,180" fill="#94a3b8"/>
-      <polygon points="300,300 600,50 900,300" fill="#334155"/>
-      <polygon points="600,50 680,180 520,180" fill="#cbd5e1"/>
-      <polygon points="800,300 1050,120 1280,300" fill="#475569"/>
-      <path d="M 0 300 Q 200 200 400 300 T 800 300 T 1280 300 Z" fill="#064e3b"/>
-      <path d="M 0 300 Q 300 250 600 300 T 1280 300 Z" fill="#065f46"/>
-    </svg>
-
-    <div id="track"></div>
-    
-    <div id="pantograph"></div>
-    <div id="train">
-      <svg viewBox="0 0 350 150" style="width:100%; height:100%;">
-        <path d="M 0 30 L 200 30 Q 300 40 350 80 L 350 120 L 0 120 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3"/>
-        <rect x="0" y="80" width="350" height="20" fill="#e11d48"/>
-        <rect x="40" y="45" width="40" height="25" fill="#1e293b" rx="5"/>
-        <rect x="100" y="45" width="40" height="25" fill="#1e293b" rx="5"/>
-        <rect x="160" y="45" width="40" height="25" fill="#1e293b" rx="5"/>
-        <circle cx="70" cy="120" r="20" fill="#1e293b"/>
-        <circle cx="270" cy="120" r="20" fill="#1e293b"/>
+    <!-- Облака с мягкими градиентами и подсветкой сверху -->
+    <div id="clouds-layer">
+      <svg class="clouds" viewBox="0 0 1280 200" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="cloudGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98"/>
+            <stop offset="70%" stop-color="#f1f5f9" stop-opacity="0.88"/>
+            <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.72"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="200" cy="100" rx="105" ry="42" fill="url(#cloudGrad)"/>
+        <ellipse cx="255" cy="85" rx="70" ry="34" fill="url(#cloudGrad)"/>
+        <ellipse cx="305" cy="110" rx="85" ry="32" fill="url(#cloudGrad)"/>
+        <ellipse cx="800" cy="80" rx="125" ry="52" fill="url(#cloudGrad)"/>
+        <ellipse cx="860" cy="68" rx="80" ry="38" fill="url(#cloudGrad)"/>
+        <ellipse cx="910" cy="92" rx="95" ry="40" fill="url(#cloudGrad)"/>
       </svg>
     </div>
 
-    <button onclick="exitGame()" style="position:absolute; bottom:20px; right:20px; z-index:10; padding:10px 20px; border-radius:10px; background:#ef4444; color:white; border:none; font-weight:bold; cursor:pointer;">✕ ВЫЙТИ</button>
-  </div>
-</div>
+    <!-- Провода -->
+    <div class="wire"></div>
+    <div class="wire2"></div>
 
-<script>
-let trainPos = -300, speed = 0, gameInterval, pantoAngle = 0, pantoDir = 1;
+    <!-- Горы со светотенью на склонах и снежных шапках -->
+    <div id="mountains-layer">
+      <svg class="mountains" viewBox="0 0 1280 300" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="mtnDark" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#64748b"/>
+            <stop offset="50%" stop-color="#475569"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </linearGradient>
+          <linearGradient id="mtnDeep" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#475569"/>
+            <stop offset="55%" stop-color="#334155"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+          </linearGradient>
+          <linearGradient id="snowGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="65%" stop-color="#e2e8f0"/>
+            <stop offset="100%" stop-color="#94a3b8"/>
+          </linearGradient>
+          <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#059669"/>
+            <stop offset="45%" stop-color="#065f46"/>
+            <stop offset="100%" stop-color="#022c22"/>
+          </linearGradient>
+          <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#10b981"/>
+            <stop offset="35%" stop-color="#047857"/>
+            <stop offset="100%" stop-color="#064e3b"/>
+          </linearGradient>
+        </defs>
 
-function startGame() {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('screen-game').classList.add('active');
-  trainPos = -300; speed = 0;
-  
-  if (gameInterval) clearInterval(gameInterval);
-  gameInterval = setInterval(() => {
-    if (speed < 200) speed += 1.5;
-    trainPos += speed / 10;
-    if (trainPos > 800) trainPos = -300;
-    
-    document.getElementById('train').style.transform = `translateX(${trainPos}px)`;
-    
-    // Пантограф качается
-    pantoAngle += pantoDir * 0.5;
-    if (Math.abs(pantoAngle) > 5) pantoDir *= -1;
-    document.getElementById('pantograph').style.transform = `rotate(${pantoAngle}deg)`;
-    
-  }, 50);
-}
+        <!-- Гора 1 + теневой склон -->
+        <polygon points="0,300 200,100 400,300" fill="url(#mtnDark)"/>
+        <polygon points="200,100 400,300 230,300" fill="#1e293b" opacity="0.45"/>
+        <polygon points="200,100 250,180 150,180" fill="url(#snowGrad)"/>
+        <polygon points="200,100 250,180 205,180" fill="#94a3b8" opacity="0.55"/>
 
-function exitGame() {
-  clearInterval(gameInterval);
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('screen-menu').classList.add('active');
-}
-</script>
-</body>
-</html>
+        <!-- Гора 2 (главная) + теневой склон -->
+        <polygon points="300,300 600,50 900,300" fill="url(#mtnDeep)"/>
