@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Зацепер: В Пути</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; user-select: none; }
+  body { background: #05070a; color: #fff; display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+  #app { width: 100vw; max-width: 1000px; height: 100vh; max-height: 700px; background: #0f172a; position: relative; overflow: hidden; box-shadow: 0 0 50px rgba(0,0,0,1); }
+  
+  .screen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; position: absolute; inset: 0; }
+  .screen.active { display: flex; }
+
+  /* МЕНЮ */
+  #screen-menu { background: linear-gradient(180deg, #0f172a, #1e3a5f); z-index: 5; }
+  .menu-btns { display: flex; flex-direction: column; gap: 15px; }
+  .menu-btn { padding: 18px 50px; border-radius: 12px; font-size: 20px; font-weight: bold; cursor: pointer; border: none; min-width: 300px; transition: 0.1s; }
+  .menu-btn:active { transform: translateY(4px); }
+  .btn-play { background: linear-gradient(180deg, #22c55e, #15803d); color: white; box-shadow: 0 6px 0 #052e16; }
+
+  /* ИГРА */
+  #screen-game { background: #0f172a; padding: 0; }
+  #sky { position: absolute; inset: 0; background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 100%); transition: 1s; }
+  .hud { position: absolute; top: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; z-index: 10; pointer-events: none; }
+  .hud-box { background: rgba(0,0,0,0.6); padding: 10px 20px; border-radius: 10px; font-weight: bold; border: 1px solid #334155; backdrop-filter: blur(4px); }
+  
+  #track { position: absolute; bottom: 100px; left: 0; width: 100%; height: 20px; background: #334155; border-top: 4px solid #475569; }
+  
+  /* Слой поезда и пантографа */
+  #train-layer { position: absolute; bottom: 120px; left: 0; width: 100%; height: 250px; transition: transform 0.05s linear; }
+  
+  /* Провода */
+  .wire { position: absolute; top: 20px; left: 0; width: 100%; height: 2px; background: #111; }
+  .wire2 { position: absolute; top: 40px; left: 0; width: 100%; height: 1px; background: #222; }
+
+  /* Пантограф */
+  #pantograph {
+    position: absolute; bottom: 100px; left: 50%;
+    width: 6px; height: 110px; background: #71717a;
+    transform-origin: bottom center;
+    transition: transform 0.1s;
+  }
+  #pantograph::before {
+    content: ''; position: absolute; top: -5px; left: -15px;
+    width: 36px; height: 8px; background: #f59e0b; border-radius: 4px;
+  }
+
+  /* Поезд */
+  #train {
+    position: absolute; bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 350px; height: 150px;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="screen-menu" class="screen active">
+    <div class="menu-btns">
+      <button class="menu-btn btn-play" onclick="startGame()">▶ ИГРАТЬ</button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen">
+    <div id="sky"></div>
+    <div class="hud">
+      <div class="hud-box">💰 Монеты: <span id="hud-coins">0</span></div>
+      <div class="hud-box">⚡ Скорость: <span id="hud-speed">0</span> км/ч</div>
+    </div>
+    <div id="track"></div>
+    
+    <div id="train-layer">
+      <div class="wire"></div>
+      <div class="wire2"></div>
+      <div id="pantograph"></div>
+      <div id="train">
+        <svg viewBox="0 0 350 150" style="width:100%; height:100%;">
+          <path d="M 0 30 L 200 30 Q 300 40 350 80 L 350 120 L 0 120 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3"/>
+          <rect x="0" y="80" width="350" height="20" fill="#e11d48"/>
+          <rect x="40" y="45" width="40" height="25" fill="#1e293b" rx="5"/>
+          <rect x="100" y="45" width="40" height="25" fill="#1e293b" rx="5"/>
+          <rect x="160" y="45" width="40" height="25" fill="#1e293b" rx="5"/>
+          <circle cx="70" cy="120" r="20" fill="#1e293b"/>
+          <circle cx="270" cy="120" r="20" fill="#1e293b"/>
+        </svg>
+      </div>
+    </div>
+
+    <button onclick="exitGame()" style="position:absolute; bottom:20px; right:20px; z-index:10; padding:10px 20px; border-radius:10px; background:#ef4444; color:white; border:none; font-weight:bold; cursor:pointer;">✕ ВЫЙТИ</button>
+  </div>
+</div>
+
+<script>
+let coins = 0, speed = 0, gameInterval;
+let shakeX = 0, shakeY = 0;
+let pantoAngle = 0, pantoDir = 1;
+
+function startGame() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-game').classList.add('active');
+  speed = 0;
+  
+  if (gameInterval) clearInterval(gameInterval);
+  gameInterval = setInterval(() => {
+    if (speed < 250) speed += 1.5;
+    coins += 0.1;
+    
+    // Тряска камеры (эффект скорости)
+    if (speed > 100) {
+      shakeX = (Math.random() - 0.5) * (speed / 30);
+      shakeY = (Math.random() - 0.5) * (speed / 30);
+    } else {
+      shakeX = 0; shakeY = 0;
+    }
+    
+    // Анимация поезда и камеры
+    document.getElementById('train-layer').style.transform = `translate(${shakeX}px, ${shakeY}px)`;
+    
+    // Раскачка пантографа
+    pantoAngle += pantoDir * (speed / 200);
+    if (Math.abs(pantoAngle) > 10) pantoDir *= -1;
+    document.getElementById('pantograph').style.transform = `rotate(${pantoAngle}deg)`;
+    
+    document.getElementById('hud-coins').innerText = Math.floor(coins);
+    document.getElementById('hud-speed').innerText = Math.floor(speed);
+  }, 50);
+}
+
+function exitGame() {
+  clearInterval(gameInterval);
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-menu').classList.add('active');
+}
+</script>
+</body>
+</html>
