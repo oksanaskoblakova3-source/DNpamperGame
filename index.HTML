@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Зацепер: Графика</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; user-select: none; }
+  body { background: #05070a; color: #fff; display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+  #app { width: 100vw; max-width: 1000px; height: 100vh; max-height: 700px; background: #000; position: relative; overflow: hidden; box-shadow: 0 0 50px rgba(0,0,0,1); }
+  
+  .screen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; position: absolute; inset: 0; }
+  .screen.active { display: flex; }
+
+  /* МЕНЮ */
+  #screen-menu { background: linear-gradient(180deg, #0f172a, #1e3a5f); z-index: 5; }
+  .menu-btns { display: flex; flex-direction: column; gap: 15px; }
+  .menu-btn { padding: 18px 50px; border-radius: 12px; font-size: 20px; font-weight: bold; cursor: pointer; border: none; min-width: 300px; transition: 0.1s; }
+  .menu-btn:active { transform: translateY(4px); }
+  .btn-play { background: linear-gradient(180deg, #22c55e, #15803d); color: white; box-shadow: 0 6px 0 #052e16; }
+  .btn-shop { background: linear-gradient(180deg, #eab308, #ca8a04); color: black; box-shadow: 0 6px 0 #713f12; }
+  .btn-inv { background: linear-gradient(180deg, #a855f7, #7e22ce); color: white; box-shadow: 0 6px 0 #4c1d95; }
+
+  /* ИГРА */
+  #screen-game { background: #0f172a; padding: 0; }
+  #sky { position: absolute; inset: 0; background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 100%); transition: 1s; }
+  .hud { position: absolute; top: 20px; left: 20px; right: 20px; display: flex; justify-content: space-between; z-index: 10; pointer-events: none; }
+  .hud-box { background: rgba(0,0,0,0.6); padding: 10px 20px; border-radius: 10px; font-weight: bold; backdrop-filter: blur(5px); border: 1px solid #334155; }
+  
+  #track { position: absolute; bottom: 100px; left: 0; width: 100%; height: 20px; background: #334155; border-top: 4px solid #475569; }
+  #train { position: absolute; bottom: 120px; left: 0; width: 350px; height: 150px; transition: transform 0.05s linear; }
+  .train-svg { width: 100%; height: 100%; }
+
+  /* МОДАЛКИ */
+  .modal { display: none; position: absolute; inset: 0; background: rgba(5,8,15,0.95); z-index: 20; flex-direction: column; padding: 30px; overflow-y: auto; }
+  .modal.active { display: flex; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #334155; padding-bottom: 15px; }
+  .close-btn { background: #ef4444; color: white; border: none; padding: 8px 20px; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; }
+  
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+  .card { background: #1e293b; border: 2px solid #334155; padding: 20px; border-radius: 16px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
+  .card.owned { border-color: #22c55e; }
+  .card .icon { font-size: 50px; }
+  .card .name { font-weight: bold; font-size: 16px; }
+  .btn-buy { background: #eab308; color: black; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+  .btn-equip { background: #3b82f6; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+  button:disabled { background: #475569 !important; color: #94a3b8 !important; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="screen-menu" class="screen active">
+    <div class="menu-btns">
+      <button class="menu-btn btn-play" onclick="startGame()">▶ ИГРАТЬ</button>
+      <button class="menu-btn btn-shop" onclick="openModal('shop')">🛒 МАГАЗИН</button>
+      <button class="menu-btn btn-inv" onclick="openModal('inv')">🎒 ИНВЕНТАРЬ</button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen">
+    <div id="sky"></div>
+    <div class="hud">
+      <div class="hud-box">💰 Монеты: <span id="hud-coins">0</span></div>
+      <div class="hud-box">⚡ Скорость: <span id="hud-speed">0</span> км/ч</div>
+    </div>
+    <div id="track"></div>
+    <div id="train">
+      <svg class="train-svg" viewBox="0 0 350 150">
+        <path d="M 0 30 L 200 30 Q 300 40 350 80 L 350 120 L 0 120 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3"/>
+        <rect x="0" y="80" width="350" height="20" fill="#e11d48"/>
+        <rect x="40" y="45" width="40" height="25" fill="#1e293b" rx="5"/>
+        <rect x="100" y="45" width="40" height="25" fill="#1e293b" rx="5"/>
+        <rect x="160" y="45" width="40" height="25" fill="#1e293b" rx="5"/>
+        <circle cx="70" cy="120" r="20" fill="#1e293b"/>
+        <circle cx="270" cy="120" r="20" fill="#1e293b"/>
+      </svg>
+    </div>
+    <button onclick="exitGame()" style="position:absolute; bottom:20px; right:20px; z-index:10; padding:10px 20px; border-radius:10px; background:#ef4444; color:white; border:none; font-weight:bold; cursor:pointer;">✕ ВЫЙТИ</button>
+  </div>
+
+  <div id="screen-over" class="screen" style="background: linear-gradient(135deg, #7f1d1d, #1e293b);">
+    <h1 style="font-size: 50px; color: #ef4444; margin-bottom: 20px;">СДУЛО!</h1>
+    <button class="menu-btn btn-play" onclick="startGame()" style="margin-bottom: 15px;">🔄 ЗАНОВО</button>
+    <button class="menu-btn" onclick="exitGame()" style="background: #475569; color: white;">🏠 В МЕНЮ</button>
+  </div>
+
+  <div id="modal-shop" class="modal">
+    <div class="modal-header"><h2>🛒 Магазин</h2><button class="close-btn" onclick="closeModal('shop')">✕</button></div>
+    <div class="grid" id="shop-grid"></div>
+  </div>
+
+  <div id="modal-inv" class="modal">
+    <div class="modal-header"><h2>🎒 Инвентарь</h2><button class="close-btn" onclick="closeModal('inv')">✕</button></div>
+    <div class="grid" id="inv-grid"></div>
+  </div>
+</div>
+
+<script>
+const skins = {
+  pug: { name: 'Мопс', icon: '🐶', price: 0 },
+  frenchie: { name: 'Бульдог', icon: '🐕', price: 100 },
+  hoodie: { name: 'Худи', icon: '🧥', price: 200 },
+  racer: { name: 'Гонщик', icon: '🏎️', price: 300 },
+  ninja: { name: 'Ниндзя', icon: '🥷', price: 500 }
+};
+
+let user = JSON.parse(localStorage.getItem('zacep_save')) || { coins: 0, ownedSkins: ['pug'], currentSkin: 'pug' };
+
+function save() {
+  localStorage.setItem('zacep_save', JSON.stringify(user));
+  document.getElementById('hud-coins').innerText = Math.floor(user.coins);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function openModal(id) {
+  document.getElementById('modal-' + id).classList.add('active');
+  if (id === 'shop') renderShop();
+  if (id === 'inv') renderInventory();
+}
+
+function closeModal(id) {
+  document.getElementById('modal-' + id).classList.remove('active');
+}
+
+let gameInterval, trainPos = -300, speed = 0;
+const trainEl = document.getElementById('train');
+
+function startGame() {
+  showScreen('screen-game');
+  trainPos = -300; speed = 0;
+  if (gameInterval) clearInterval(gameInterval);
+  gameInterval = setInterval(() => {
+    if (speed < 250) speed += 2;
+    trainPos += speed / 5;
+    if (trainPos > 800) trainPos = -300;
+    trainEl.style.transform = `translateX(${trainPos}px)`;
+    user.coins += 0.1;
+    save();
+    document.getElementById('hud-speed').innerText = Math.floor(speed);
+    if (Math.random() < 0.005) {
+      clearInterval(gameInterval);
+      showScreen('screen-over');
+    }
+  }, 50);
+}
+
+function exitGame() {
+  if (gameInterval) clearInterval(gameInterval);
+  showScreen('screen-menu');
+}
+
+function renderShop() {
+  const grid = document.getElementById('shop-grid');
+  grid.innerHTML = '';
+  for (let key in skins) {
+    let s = skins[key];
+    let owned = user.ownedSkins.includes(key);
+    let btn = owned ? '<button disabled style="background:#22c55e">Куплено</button>' : `<button class="btn-buy" onclick="buySkin('${key}', ${s.price})">Купить (${s.price})</button>`;
+    grid.innerHTML += `<div class="card ${owned ? 'owned' : ''}"><div class="icon">${s.icon}</div><div class="name">${s.name}</div>${btn}</div>`;
+  }
+}
+
+function buySkin(key, price) {
+  if (user.coins >= price) { user.coins -= price; user.ownedSkins.push(key); save(); renderShop(); }
+}
+
+function renderInventory() {
+  const grid = document.getElementById('inv-grid');
+  grid.innerHTML = '';
+  user.ownedSkins.forEach(key => {
+    let s = skins[key];
+    let isSelected = user.currentSkin === key;
+    let btn = isSelected ? '<button disabled style="background:#3b82f6">Выбран</button>' : `<button class="btn-equip" onclick="equipSkin('${key}')">Выбрать</button>`;
+    grid.innerHTML += `<div class="card ${isSelected ? 'owned' : ''}"><div class="icon">${s.icon}</div><div class="name">${s.name}</div>${btn}</div>`;
+  });
+}
+
+function equipSkin(key) { user.currentSkin = key; save(); renderInventory(); }
+
+save();
+</script>
+</body>
+</html>
